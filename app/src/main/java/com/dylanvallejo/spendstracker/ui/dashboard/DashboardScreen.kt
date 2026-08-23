@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,88 +23,127 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory)
 ) {
-    val totals by viewModel.totalsByCurrency.collectAsState()
-    val ratesState by viewModel.ratesUiState.collectAsState()
+    val state by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Resumen") }) }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                Text("Gastos por moneda", style = MaterialTheme.typography.titleMedium)
-            }
-            if (totals.isEmpty()) {
-                item { Text("Registra gastos para ver tu resumen aquí.") }
-            } else {
-                items(totals, key = { it.currencyCode }) { total ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(total.currencyCode, style = MaterialTheme.typography.titleMedium)
-                            Text("Total: ${total.total}")
-                        }
-                    }
-                }
-            }
+        when (state) {
+            is DashboardUiState.Loading -> LoadingContent(Modifier.padding(padding))
+            is DashboardUiState.Error -> ErrorContent(
+                message = (state as DashboardUiState.Error).message,
+                modifier = Modifier.padding(padding)
+            )
 
-            item {
-                Text("Tasas de cambio (base USD)", style = MaterialTheme.typography.titleMedium)
-            }
-            item {
-                RatesSection(state = ratesState, onRetry = viewModel::loadRates)
-            }
+            is DashboardUiState.Success -> SuccessContent(
+                state = state as DashboardUiState.Success,
+                modifier = Modifier.padding(padding)
+            )
         }
     }
 }
 
 @Composable
-private fun RatesSection(state: RatesUiState, onRetry: () -> Unit) {
-    when (state) {
-        is RatesUiState.Loading -> {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                CircularProgressIndicator()
+private fun LoadingContent(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator()
+        Text("Cargando tasas de cambio...")
+    }
+}
+
+@Composable
+private fun ErrorContent(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(message, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable
+private fun SuccessContent(state: DashboardUiState.Success, modifier: Modifier = Modifier) {
+    if (state.byCurrency.isEmpty()) {
+        Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Registra gastos para ver tu resumen aquí.")
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Total en ${state.reportCurrency}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "%.2f %s".format(state.totalConverted, state.reportCurrency),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    if (state.isStale) {
+                        Text(
+                            text = "Tasa desactualizada, mostrando la última guardada (${formatDate(state.lastUpdated)})",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else {
+                        Text(
+                            text = "Actualizado: ${formatDate(state.lastUpdated)}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
         }
 
-        is RatesUiState.Error -> {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(state.message, color = MaterialTheme.colorScheme.error)
-                Button(onClick = onRetry) { Text("Reintentar") }
-            }
-        }
+        item { Text("Gastos por moneda", style = MaterialTheme.typography.titleMedium) }
 
-        is RatesUiState.Success -> {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                state.rates.take(10).forEach { (currency, rate) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(currency)
-                        Text(rate.toString())
+        items(state.byCurrency, key = { it.currencyCode }) { currencyTotal ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(currencyTotal.currencyCode)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("${currencyTotal.total} ${currencyTotal.currencyCode}")
+                        currencyTotal.convertedTotal?.let {
+                            Text(
+                                "%.2f %s".format(it, state.reportCurrency),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private fun formatDate(epochMillis: Long): String {
+    val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+    return formatter.format(Date(epochMillis))
 }
