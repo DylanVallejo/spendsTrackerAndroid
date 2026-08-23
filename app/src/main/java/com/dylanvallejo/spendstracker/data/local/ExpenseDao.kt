@@ -11,17 +11,17 @@ import kotlinx.coroutines.flow.Flow
 interface ExpenseDao {
 
     @Query("SELECT * FROM expenses ORDER BY date DESC")
-    fun observeAll(): Flow<List<Expense>>
+    fun observeAll(): Flow<List<ExpenseEntity>>
 
     @Query("SELECT * FROM expenses WHERE id = :id")
-    suspend fun getById(id: Long): Expense?
+    suspend fun getById(id: Long): ExpenseEntity?
 
     @Insert
-    suspend fun insert(expense: Expense): Long
+    suspend fun insert(expense: ExpenseEntity): Long
 
     @Update
-    suspend fun update(expense: Expense)
+    suspend fun update(expense: ExpenseEntity)
 
     @Delete
-    suspend fun delete(expense: Expense)
+    suspend fun delete(expense: ExpenseEntity)
 }
