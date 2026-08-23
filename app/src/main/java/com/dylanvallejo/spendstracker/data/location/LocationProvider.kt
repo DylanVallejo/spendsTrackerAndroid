@@ -11,9 +11,24 @@ class LocationProvider(context: Context) {
 
     private val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
 
+    suspend fun getCurrentLocation(): Pair<Double, Double>? =
+        requestCurrentLocation() ?: requestLastKnownLocation()
+
     @SuppressLint("MissingPermission")
-    suspend fun getCurrentLocation(): Pair<Double, Double>? = suspendCancellableCoroutine { continuation ->
+    private suspend fun requestCurrentLocation(): Pair<Double, Double>? = suspendCancellableCoroutine { continuation ->
         fusedLocationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+            .addOnSuccessListener { location ->
+                val result = location?.let { it.latitude to it.longitude }
+                if (continuation.isActive) continuation.resume(result)
+            }
+            .addOnFailureListener {
+                if (continuation.isActive) continuation.resume(null)
+            }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun requestLastKnownLocation(): Pair<Double, Double>? = suspendCancellableCoroutine { continuation ->
+        fusedLocationClient.lastLocation
             .addOnSuccessListener { location ->
                 val result = location?.let { it.latitude to it.longitude }
                 if (continuation.isActive) continuation.resume(result)

@@ -12,6 +12,7 @@ import com.dylanvallejo.spendstracker.domain.model.RatesSnapshot
 import com.dylanvallejo.spendstracker.domain.model.Resource
 import com.dylanvallejo.spendstracker.ui.common.appContainer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -43,7 +44,12 @@ class DashboardViewModel(
     userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
-    val uiState: StateFlow<DashboardUiState> = userPreferencesRepository.reportCurrency
+    private val refreshTrigger = MutableStateFlow(0)
+
+    val uiState: StateFlow<DashboardUiState> = combine(
+        userPreferencesRepository.reportCurrency,
+        refreshTrigger
+    ) { reportCurrency, _ -> reportCurrency }
         .flatMapLatest { reportCurrency ->
             combine(
                 expenseRepository.observeExpenses(),
@@ -53,6 +59,10 @@ class DashboardViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState.Loading)
+
+    fun retry() {
+        refreshTrigger.value++
+    }
 
     private fun buildUiState(
         reportCurrency: String,

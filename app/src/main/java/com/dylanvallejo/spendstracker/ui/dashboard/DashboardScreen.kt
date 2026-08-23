@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +42,7 @@ fun DashboardScreen(
             is DashboardUiState.Loading -> LoadingContent(Modifier.padding(padding))
             is DashboardUiState.Error -> ErrorContent(
                 message = (state as DashboardUiState.Error).message,
+                onRetry = viewModel::retry,
                 modifier = Modifier.padding(padding)
             )
 
@@ -65,13 +67,16 @@ private fun LoadingContent(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ErrorContent(message: String, modifier: Modifier = Modifier) {
+private fun ErrorContent(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(message, color = MaterialTheme.colorScheme.error)
+        Button(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) {
+            Text("Reintentar")
+        }
     }
 }
 
