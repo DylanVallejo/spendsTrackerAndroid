@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dylanvallejo.spendstracker.ui.common.CurrencyFlag
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -130,9 +131,16 @@ private fun SuccessContent(state: DashboardUiState.Success, modifier: Modifier =
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(currencyTotal.currencyCode)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CurrencyFlag(currencyCode = currencyTotal.currencyCode)
+                        Text(currencyTotal.currencyCode)
+                    }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("${currencyTotal.total} ${currencyTotal.currencyCode}")
                         currencyTotal.convertedTotal?.let {
