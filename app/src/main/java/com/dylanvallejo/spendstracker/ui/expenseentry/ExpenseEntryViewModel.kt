@@ -5,6 +5,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.dylanvallejo.spendstracker.data.location.LocationProvider
 import com.dylanvallejo.spendstracker.data.repository.ExpenseRepository
 import com.dylanvallejo.spendstracker.domain.model.Currencies
 import com.dylanvallejo.spendstracker.domain.model.Expense
@@ -25,13 +26,16 @@ data class ExpenseEntryUiState(
     val date: Long = System.currentTimeMillis(),
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val isSaved: Boolean = false
+    val isSaved: Boolean = false,
+    val isLocating: Boolean = false,
+    val locationMessage: String? = null
 ) {
     val isValid: Boolean get() = amount.toDoubleOrNull()?.let { it > 0 } == true
 }
 
 class ExpenseEntryViewModel(
     private val expenseRepository: ExpenseRepository,
+    private val locationProvider: LocationProvider,
     private val expenseId: Long?
 ) : ViewModel() {
 
@@ -73,8 +77,34 @@ class ExpenseEntryViewModel(
         _uiState.value = _uiState.value.copy(description = value)
     }
 
-    fun onLocationCaptured(latitude: Double, longitude: Double) {
-        _uiState.value = _uiState.value.copy(latitude = latitude, longitude = longitude)
+    fun captureLocation() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLocating = true, locationMessage = null)
+            val location = locationProvider.getCurrentLocation()
+            _uiState.value = if (location != null) {
+                _uiState.value.copy(
+                    isLocating = false,
+                    latitude = location.first,
+                    longitude = location.second,
+                    locationMessage = "Ubicación agregada"
+                )
+            } else {
+                _uiState.value.copy(
+                    isLocating = false,
+                    locationMessage = "No se pudo obtener la ubicación. Verifica que el GPS esté activado."
+                )
+            }
+        }
+    }
+
+    fun onLocationPermissionDenied() {
+        _uiState.value = _uiState.value.copy(
+            locationMessage = "Permiso de ubicación denegado. El gasto se guardará sin ubicación."
+        )
+    }
+
+    fun clearLocation() {
+        _uiState.value = _uiState.value.copy(latitude = null, longitude = null, locationMessage = null)
     }
 
     fun save() {
@@ -105,7 +135,8 @@ class ExpenseEntryViewModel(
             initializer {
                 val savedStateHandle = createSavedStateHandle()
                 val expenseId = savedStateHandle.get<String>(Screen.ExpenseEntry.ARG_EXPENSE_ID)?.toLongOrNull()
-                ExpenseEntryViewModel(appContainer().expenseRepository, expenseId)
+                val container = appContainer()
+                ExpenseEntryViewModel(container.expenseRepository, container.locationProvider, expenseId)
             }
         }
     }
