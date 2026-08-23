@@ -29,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.dylanvallejo.spendstracker.data.local.Expense
+import com.dylanvallejo.spendstracker.domain.model.Expense
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

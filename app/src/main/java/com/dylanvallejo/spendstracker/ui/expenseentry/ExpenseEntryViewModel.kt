@@ -5,10 +5,10 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.dylanvallejo.spendstracker.data.Currencies
-import com.dylanvallejo.spendstracker.data.local.Expense
-import com.dylanvallejo.spendstracker.data.local.ExpenseCategories
 import com.dylanvallejo.spendstracker.data.repository.ExpenseRepository
+import com.dylanvallejo.spendstracker.domain.model.Currencies
+import com.dylanvallejo.spendstracker.domain.model.Expense
+import com.dylanvallejo.spendstracker.domain.model.ExpenseCategories
 import com.dylanvallejo.spendstracker.ui.common.appContainer
 import com.dylanvallejo.spendstracker.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
