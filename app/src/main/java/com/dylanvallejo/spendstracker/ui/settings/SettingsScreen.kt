@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dylanvallejo.spendstracker.domain.model.Currencies
+import com.dylanvallejo.spendstracker.ui.common.CurrencyFlag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +74,7 @@ private fun ReportCurrencyDropdown(selected: String, onSelected: (String) -> Uni
             value = selected,
             onValueChange = {},
             readOnly = true,
+            leadingIcon = { CurrencyFlag(currencyCode = selected) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -82,6 +84,7 @@ private fun ReportCurrencyDropdown(selected: String, onSelected: (String) -> Uni
             Currencies.SUPPORTED.forEach { code ->
                 DropdownMenuItem(
                     text = { Text(code) },
+                    leadingIcon = { CurrencyFlag(currencyCode = code) },
                     onClick = {
                         onSelected(code)
                         expanded = false

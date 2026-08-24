@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dylanvallejo.spendstracker.domain.model.Currencies
 import com.dylanvallejo.spendstracker.domain.model.ExpenseCategories
+import com.dylanvallejo.spendstracker.ui.common.CurrencyFlag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,6 +174,7 @@ private fun CurrencyDropdown(selected: String, onSelected: (String) -> Unit) {
             onValueChange = {},
             readOnly = true,
             label = { Text("Moneda") },
+            leadingIcon = { CurrencyFlag(currencyCode = selected) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -185,6 +187,7 @@ private fun CurrencyDropdown(selected: String, onSelected: (String) -> Unit) {
             Currencies.SUPPORTED.forEach { code ->
                 DropdownMenuItem(
                     text = { Text(code) },
+                    leadingIcon = { CurrencyFlag(currencyCode = code) },
                     onClick = {
                         onSelected(code)
                         expanded = false
