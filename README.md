@@ -6,7 +6,7 @@ Aplicación Android para registrar gastos personales y ver su equivalente conver
 
 SpendsTracker permite:
 
-- Registrar gastos con monto, moneda, categoría, descripción y fecha.
+- Registrar gastos con monto, moneda (con su bandera correspondiente, cargada desde internet con Coil), categoría, descripción y fecha.
 - Etiquetar opcionalmente un gasto con la ubicación GPS donde ocurrió.
 - Ver un resumen de gastos agrupados por moneda, convertidos automáticamente a una moneda de reporte elegida por el usuario, usando tasas de cambio actuales.
 - Elegir la moneda de reporte y el modo oscuro desde Ajustes (persistidos con DataStore).
@@ -72,7 +72,7 @@ Ubicación GPS (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`), solicitada e
 
 ## Stack técnico
 
-Kotlin, Jetpack Compose (Material 3), Navigation Compose, Room, DataStore Preferences, Retrofit + Gson, Coroutines + Flow, Play Services Location.
+Kotlin, Jetpack Compose (Material 3), Navigation Compose, Room, DataStore Preferences, Retrofit + Gson, Coil, Coroutines + Flow, Play Services Location.
 
 ## Cómo compilar
 
@@ -82,4 +82,6 @@ Kotlin, Jetpack Compose (Material 3), Navigation Compose, Room, DataStore Prefer
 ./gradlew assembleRelease    # APK firmado de instalación directa
 ```
 
-El proyecto usa el wrapper de Gradle incluido; no requiere instalar Gradle por separado.
+El proyecto usa el wrapper de Gradle incluido; no requiere instalar Gradle por separado. El `.aab` y `.apk` de release se generaron y se verificó su firma con `apksigner verify` (esquema v2, correctamente firmado).
+
+> Nota: el diagrama de arquitectura de esta sección usa sintaxis Mermaid. Se renderiza automáticamente en GitHub; la vista previa de Markdown de Android Studio no lo interpreta por defecto y muestra el bloque de código en texto plano — eso es normal, no un error del archivo.
